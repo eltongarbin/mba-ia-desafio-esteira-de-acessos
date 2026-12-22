@@ -130,9 +130,11 @@ OPERACOES = {
     "adicionar_membro_github": "adicionar_membro",
     "remover_membro_github": "remover_membro",
     "listar_membros_github": "listar_membros",
+    "listar_times_github_por_email": "listar_membros",
     "adicionar_membro_chat": "adicionar_membro",
     "remover_membro_chat": "remover_membro",
     "listar_membros_chat": "listar_membros",
+    "listar_canais_chat_por_email": "listar_membros",
     "atribuir_papel": "atribuir_papel",
     "listar_papeis": "listar_atribuicoes",
     "remover_atribuicao": "remover_atribuicao",
@@ -227,6 +229,14 @@ async def listar_membros_github(time: str) -> Response:
     return ler("github", "listar_membros", time, {"time": time, "membros": membros})
 
 
+@app.get("/github/membros", tags=["github"])
+async def listar_times_github_por_email(
+    email: str = Query(..., pattern=PADRAO_EMAIL),
+) -> Response:
+    times = sorted(time for time, membros in estado.times_github.items() if email in membros)
+    return ler("github", "listar_membros", email, {"email": email, "times": times})
+
+
 # Chat: duplica, mas aceita chave de idempotência
 
 
@@ -271,6 +281,18 @@ async def remover_membro_chat(canal: str, email: str) -> Response:
 async def listar_membros_chat(canal: str) -> Response:
     registros = list(estado.canais_chat.get(canal, []))
     return ler("chat", "listar_membros", canal, {"canal": canal, "registros": registros})
+
+
+@app.get("/chat/membros", tags=["chat"])
+async def listar_canais_chat_por_email(
+    email: str = Query(..., pattern=PADRAO_EMAIL),
+) -> Response:
+    canais = sorted(
+        canal
+        for canal, registros in estado.canais_chat.items()
+        if any(registro["email"] == email for registro in registros)
+    )
+    return ler("chat", "listar_membros", email, {"email": email, "canais": canais})
 
 
 # Nuvem: duplica e não tem chave de idempotência
